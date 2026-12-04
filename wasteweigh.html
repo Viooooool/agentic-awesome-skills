@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6f5">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c1311">
+<meta name="apple-mobile-web-app-title" content="WasteWeigh">
+<title>WasteWeigh — internal waste sheet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b8a68'/%3E%3Ctext x='32' y='45' font-family='-apple-system,sans-serif' font-size='34' font-weight='700' fill='%23fff' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --accent:#0b8a68;
+  --on-accent:#ffffff;
+  --accent-soft:rgba(11,138,104,.12);
+  --bg:#f4f6f5;
+  --card:#ffffff;
+  --field:#f7f9f8;
+  --ink:#0f1a17;
+  --muted:#5d6b67;
+  --line:#e1e7e4;
+  --bar-bg:#ffffff;
+  --amber:#9a5b00;
+  --amber-bg:rgba(214,146,12,.14);
+  --amber-line:rgba(154,91,0,.3);
+  --danger:#b3261e;
+  --shadow:0 1px 2px rgba(15,26,23,.06);
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --accent:#3ccfa1;
+    --on-accent:#04231b;
+    --accent-soft:rgba(60,207,161,.16);
+    --bg:#0c1311;
+    --card:#141d1a;
+    --field:#0f1716;
+    --ink:#edf5f2;
+    --muted:#94a39e;
+    --line:#253430;
+    --bar-bg:#121b19;
+    --amber:#f2b753;
+    --amber-bg:rgba(242,183,83,.14);
+    --amber-line:rgba(242,183,83,.34);
+    --danger:#ff6f63;
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  font-size:16px;
+  line-height:1.45;
+  padding:0 0 calc(104px + env(safe-area-inset-bottom));
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 16px 4px}
+
+/* header */
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:4px 0 14px}
+h1{margin:0;font-size:25px;line-height:1.15;letter-spacing:-.025em;font-weight:700}
+.sub{margin:3px 0 0;font-size:13px;color:var(--muted);letter-spacing:.01em}
+.icon-btn{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;font-weight:700;letter-spacing:.06em;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
+.icon-btn:active{opacity:.7}
+
+.menu{display:flex;flex-direction:column;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;margin:0 0 14px;box-shadow:var(--shadow)}
+.menu button{text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;font-weight:500;padding:11px 12px;border-radius:9px;cursor:pointer}
+.menu button:active{background:var(--field)}
+.menu button.danger{color:var(--danger)}
+.menu .mlabel{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px 12px 2px}
+
+.notice{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber);font-size:12.5px;font-weight:500}
+
+.demoNote{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:0 0 12px;padding:9px 12px;border-radius:12px;
+  background:var(--accent-soft);color:var(--accent);font-size:12.5px;font-weight:600;
+}
+.demoNote button{
+  flex:none;border:1px solid currentColor;background:transparent;color:inherit;
+  border-radius:999px;padding:5px 10px;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer;
+}
+.demoNote button:active{opacity:.7}
+
+/* cards */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 12px;box-shadow:var(--shadow)}
+h2{margin:0 0 3px;font-size:15.5px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:baseline;gap:6px}
+h2 .count{font-size:12.5px;font-weight:500;color:var(--muted)}
+.hint{margin:0 0 12px;font-size:12px;line-height:1.45;color:var(--muted)}
+
+/* tabs */
+.tabs{display:flex;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:13px;padding:4px;margin:0 0 14px}
+.tab{flex:1;border:0;background:transparent;color:var(--muted);font-family:inherit;font-size:14.5px;font-weight:600;padding:9px 4px;border-radius:10px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+/* fields */
+.field{display:block;margin:0 0 12px}
+.label{display:block;margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.015em}
+.label i{font-style:normal;font-weight:500;opacity:.75}
+select,input[type=text],input[type=number],textarea{
+  display:block;width:100%;font-family:inherit;font-size:16px;line-height:1.3;
+  color:var(--ink);background:var(--field);border:1px solid var(--line);
+  border-radius:12px;padding:11px 12px;margin:0;
+}
+textarea{resize:vertical;min-height:96px}
+select{appearance:none;-webkit-appearance:none;padding-right:36px;cursor:pointer}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+select:focus-visible,input:focus-visible,textarea:focus-visible,button:focus-visible,label.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+
+.selectwrap{position:relative}
+.selectwrap::after{
+  content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;
+  border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);
+  transform:translateY(-70%) rotate(45deg);pointer-events:none;
+}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.swaprow{display:flex;justify-content:flex-end;margin:-8px 0 6px}
+.swaptext{
+  border:1px solid var(--line);background:var(--card);color:var(--muted);
+  border-radius:999px;padding:5px 11px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.swaptext:active{background:var(--field)}
+
+.seg{display:flex;gap:4px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:4px}
+.seg button{
+  flex:1;border:0;background:transparent;color:var(--muted);
+  font-family:inherit;font-size:13.5px;font-weight:600;padding:9px 4px;
+  border-radius:9px;cursor:pointer;
+}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+
+.primary{
+  display:block;width:100%;border:0;border-radius:12px;
+  background:var(--accent);color:var(--on-accent);
+  font-family:inherit;font-size:16px;font-weight:650;padding:13px;cursor:pointer;
+}
+.primary:active{opacity:.85}
+.primary:disabled{opacity:.4}
+.secondary{
+  border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;
+  padding:10px 14px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;
+}
+.secondary:active{background:var(--field)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.filebtn{
+  position:relative;display:inline-flex;align-items:center;border:1px solid var(--line);background:var(--card);
+  color:var(--ink);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer;
+}
+.fileinput{
+  position:absolute;left:0;top:0;width:100%;height:100%;
+  opacity:0;-webkit-appearance:none;appearance:none;cursor:pointer;
+}
+.err{margin:-2px 0 12px;font-size:13px;color:var(--danger);font-weight:500}
+
+/* material rows */
+.matrow{border:1px solid var(--line);background:var(--field);border-radius:13px;padding:11px 12px;margin:0 0 8px}
+.matrow.amber{border-color:var(--amber-line);background:var(--amber-bg)}
+.mathead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.matname{min-width:0;font-size:14.5px;font-weight:600;letter-spacing:-.005em;overflow-wrap:break-word}
+.matnet{flex:none;white-space:nowrap;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.matrow.amber .matnet{color:var(--amber)}
+.meter{height:5px;border-radius:3px;background:var(--line);overflow:hidden;margin:9px 0 7px}
+.meter span{display:block;height:100%;border-radius:3px;background:var(--accent)}
+.matrow.amber .meter span{background:var(--amber)}
+.matfigs{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+.matfigs b{display:block;font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.matrow.amber .matfigs b{color:var(--amber)}
+.flag{margin:9px 0 0;padding:7px 9px;border-radius:9px;background:var(--card);border:1px solid var(--amber-line);color:var(--amber);font-size:12px;font-weight:600;line-height:1.4}
+
+.code{
+  display:inline-block;margin-right:6px;padding:1px 5px;border-radius:6px;
+  background:var(--accent-soft);color:var(--accent);
+  font-size:10.5px;font-weight:700;letter-spacing:.06em;vertical-align:1px;
+}
+
+/* table */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -2px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:8px 5px;border-top:1px solid var(--line);white-space:nowrap}
+thead th{
+  border-top:0;padding-bottom:6px;font-size:10px;text-transform:uppercase;
+  letter-spacing:0;color:var(--muted);font-weight:600;
+  white-space:normal;line-height:1.2;vertical-align:bottom;
+}
+th:first-child,td:first-child{text-align:left;padding-left:2px;padding-right:8px}
+#countryTable{table-layout:fixed}
+#countryTable th:first-child,#countryTable td:first-child{width:34%;white-space:normal;line-height:1.25}
+#countryTable th:nth-child(2),#countryTable td:nth-child(2){width:19%}
+#countryTable th:nth-child(3),#countryTable td:nth-child(3){width:25%}
+#countryTable th:nth-child(4),#countryTable td:nth-child(4){width:22%}
+#countryTable td:first-child b{font-size:12.5px}
+tbody tr:first-child td{border-top:0}
+td b{font-weight:600;font-variant-numeric:tabular-nums}
+td.neg b{color:var(--amber)}
+
+/* entries */
+.entries{list-style:none;margin:0;padding:0}
+.entry{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-child{border-top:0;padding-top:2px}
+.emain{flex:1;min-width:0}
+.etitle{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.esub{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:6px;background:var(--field);border:1px solid var(--line);font-size:10px;font-weight:700;letter-spacing:.05em;color:var(--muted);vertical-align:1px}
+.del{
+  flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);
+  background:transparent;color:var(--muted);font:inherit;font-size:17px;line-height:1;cursor:pointer;
+}
+.del:active{background:var(--field)}
+.empty{margin:6px 0;font-size:13px;color:var(--muted);line-height:1.45}
+
+/* about & roadmap */
+.about{margin:0 0 10px;font-size:13.5px;line-height:1.5}
+.rgroup{border:1px solid var(--line);border-radius:13px;padding:11px 12px;margin:8px 0 0;background:var(--field)}
+.rgroup h3{margin:0 0 6px;font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);font-weight:700}
+.rgroup ul{margin:0;padding:0 0 0 16px;font-size:13px;line-height:1.45}
+.rgroup li{margin:2px 0}
+.rgroup.decide{border-color:var(--amber-line);background:var(--amber-bg)}
+.rgroup.decide h3{color:var(--amber)}
+.src{margin:12px 0 0;font-size:12px;line-height:1.5;color:var(--muted)}
+.src b{color:var(--ink);font-weight:600}
+
+/* check output */
+.check{margin:12px 0 0;padding:11px;border:1px solid var(--line);border-radius:13px;background:var(--field);font-size:13px}
+.check-head{font-weight:650;margin:0 0 8px;line-height:1.4}
+.check-head.ok{color:var(--accent)}
+.check-head.bad{color:var(--danger)}
+.check .table-scroll table{font-size:12.5px}
+.refused{margin:8px 0 0;padding:0 0 0 16px;color:var(--danger);font-size:12px;line-height:1.5}
+.refused li{margin:3px 0}
+.okdot{color:var(--accent);margin-right:4px}
+.baddot{color:var(--amber);margin-right:4px}
+code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;word-break:break-all;color:var(--muted)}
+
+/* sticky bar */
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:var(--bar-bg);border-top:1px solid var(--line);
+  padding:9px 16px calc(9px + env(safe-area-inset-bottom));
+  box-shadow:0 -4px 18px rgba(15,26,23,.07);
+}
+.bar-in{max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bar-lab{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.bar-net{display:block;font-size:21px;line-height:1.15;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bar-net small{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:2px}
+.bar-warn{font-size:12px;font-weight:600;color:var(--muted);text-align:right;max-width:52%}
+.bar-warn.hot{padding:6px 10px;border-radius:999px;background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber)}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));z-index:30;
+  transform:translate(-50%,6px);opacity:0;pointer-events:none;
+  background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 15px;
+  font-size:13.5px;font-weight:600;transition:opacity .18s ease,transform .18s ease;
+  max-width:calc(100% - 40px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (prefers-reduced-motion: reduce){
+  .toast{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>WasteWeigh</h1>
+      <p class="sub">Internal waste sheet · v1</p>
+    </div>
+    <button type="button" id="menuBtn" class="icon-btn" aria-expanded="false" aria-controls="menu" aria-label="Sheet options">•••</button>
+  </header>
+
+  <div id="menu" class="menu" hidden>
+    <span class="mlabel">Sheet</span>
+    <button type="button" id="demoBtn">Load demo data</button>
+    <button type="button" id="clearBtn" class="danger">Clear all</button>
+    <span class="mlabel">About</span>
+    <button type="button" id="roadmapBtn">About &amp; roadmap</button>
+  </div>
+
+  <p id="storageNote" class="notice" hidden>This browser is blocking local storage, so entries won’t be saved between visits.</p>
+
+  <div id="demoNote" class="demoNote" hidden>
+    <span>Demo sheet — these figures are fictional.</span>
+    <button type="button" id="demoClear">Start my own</button>
+  </div>
+
+  <!-- record -->
+  <section class="card" aria-label="Record an entry">
+    <div class="tabs" role="tablist" aria-label="Entry type">
+      <button type="button" class="tab" role="tab" id="tabCollect" aria-controls="panelCollect" aria-selected="true">Collection</button>
+      <button type="button" class="tab" role="tab" id="tabTransfer" aria-controls="panelTransfer" aria-selected="false">Transfer</button>
+    </div>
+
+    <form id="panelCollect" role="tabpanel" aria-labelledby="tabCollect" novalidate>
+      <label class="field">
+        <span class="label">Material</span>
+        <div class="selectwrap"><select id="cMaterial"></select></div>
+      </label>
+      <label class="field">
+        <span class="label">Weight (kg)</span>
+        <input id="cWeight" type="text" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="done">
+      </label>
+      <label class="field">
+        <span class="label">Country</span>
+        <div class="selectwrap"><select id="cCountry"></select></div>
+      </label>
+      <div class="field">
+        <span class="label">Waste type</span>
+        <div class="seg" id="cType" role="group" aria-label="Waste type">
+          <button type="button" data-v="CW" aria-pressed="true">Consumer (CW)</button>
+          <button type="button" data-v="OW" aria-pressed="false">Organisation (OW)</button>
+        </div>
+      </div>
+      <label class="field">
+        <span class="label">Note <i>optional</i></span>
+        <input id="cNote" type="text" placeholder="e.g. baled, picked up Tue" autocomplete="off">
+      </label>
+      <p class="err" id="cErr" hidden></p>
+      <button type="submit" class="primary">Add collection</button>
+    </form>
+
+    <form id="panelTransfer" role="tabpanel" aria-labelledby="tabTransfer" hidden novalidate>
+      <label class="field">
+        <span class="label">Material</span>
+        <div class="selectwrap"><select id="tMaterial"></select></div>
+      </label>
+      <label class="field">
+        <span class="label">Weight (kg)</span>
+        <input id="tWeight" type="text" inputmode="decimal" placeholder="0" autocomplete="off" enterkeyhint="done">
+      </label>
+      <label class="field">
+        <span class="label">From</span>
+        <div class="selectwrap"><select id="tFrom"></select></div>
+      </label>
+      <div class="swaprow">
+        <button type="button" class="swaptext" id="tSwap">⇄ Swap countries</button>
+      </div>
+      <label class="field">
+        <span class="label">To</span>
+        <div class="selectwrap"><select id="tTo"></select></div>
+      </label>
+      <div class="field">
+        <span class="label">Waste type</span>
+        <div class="seg" id="tType" role="group" aria-label="Waste type">
+          <button type="button" data-v="CW" aria-pressed="true">Consumer (CW)</button>
+          <button type="button" data-v="OW" aria-pressed="false">Organisation (OW)</button>
+        </div>
+      </div>
+      <label class="field">
+        <span class="label">Note <i>optional</i></span>
+        <input id="tNote" type="text" placeholder="e.g. backhaul to Leeds depot" autocomplete="off">
+      </label>
+      <p class="err" id="tErr" hidden></p>
+      <button type="submit" class="primary">Add transfer</button>
+    </form>
+  </section>
+
+  <!-- net -->
+  <section class="card" aria-labelledby="netHead">
+    <h2 id="netHead">Net by material</h2>
+    <p class="hint">Net = collected − transferred. A material that transfers more than it collects is flagged in amber — it is never netted to zero.</p>
+    <div id="materials"></div>
+  </section>
+
+  <!-- countries -->
+  <section class="card" aria-labelledby="ctryHead">
+    <h2 id="ctryHead">By UK country</h2>
+    <p class="hint">Collected in country, transferred out of it, received into it.</p>
+    <div class="table-scroll">
+      <table id="countryTable">
+        <thead>
+          <tr>
+            <th scope="col">Country</th>
+            <th scope="col">Collected</th>
+            <th scope="col">Transferred from</th>
+            <th scope="col">Received</th>
+          </tr>
+        </thead>
+        <tbody id="countryBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- entries -->
+  <section class="card" aria-labelledby="entryHead">
+    <h2 id="entryHead">Sheet entries <span class="count" id="entryCount"></span></h2>
+    <ul class="entries" id="entries"></ul>
+  </section>
+
+  <!-- export / import -->
+  <section class="card" aria-labelledby="ioHead">
+    <h2 id="ioHead">Export &amp; import</h2>
+    <p class="hint">One row per waste type, country and material, in whole kilograms.</p>
+    <div class="btnrow" style="margin-top:0">
+      <button type="button" class="secondary" id="exportBtn">Export CSV</button>
+      <button type="button" class="secondary" id="importBtn">Import CSV</button>
+    </div>
+
+    <div id="exportPanel" hidden>
+      <p class="hint" style="margin:14px 0 6px">Header</p>
+      <p class="hint" style="margin:0 0 10px"><code class="mono">waste_type,from_country,to_country,packaging_material,packaging_material_weight</code></p>
+      <textarea id="csvOut" rows="9" readonly spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Exported CSV"></textarea>
+      <div class="btnrow">
+        <button type="button" class="secondary" id="copyBtn">Copy</button>
+        <button type="button" class="secondary" id="shareBtn" hidden>Share file</button>
+        <button type="button" class="secondary" id="saveBtn">Save .csv</button>
+        <button type="button" class="primary" id="checkBtn" style="width:auto;flex:1;min-width:150px;padding:10px 14px;font-size:14px">Self-check export</button>
+      </div>
+      <div id="checkOut" class="check" hidden aria-live="polite"></div>
+    </div>
+
+    <div id="importPanel" hidden>
+      <p class="hint" style="margin:14px 0 6px">Paste the same shape, or pick a file. A blank <code class="mono">to_country</code> means a collection. Rows that fail are refused with the reason.</p>
+      <textarea id="csvIn" rows="7" placeholder="waste_type,from_country,to_country,packaging_material,packaging_material_weight" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="CSV to import"></textarea>
+      <div class="btnrow">
+        <label class="filebtn">Pick file
+          <input class="fileinput" id="fileIn" type="file" accept=".csv,text/csv,text/plain,text/comma-separated-values" aria-label="Pick a CSV file">
+        </label>
+        <button type="button" class="secondary" id="importCheckBtn">Check rows</button>
+        <button type="button" class="secondary" id="importAddBtn" disabled>Add rows</button>
+      </div>
+      <div id="importOut" class="check" hidden aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- about & roadmap -->
+  <section class="card" id="roadmapCard" hidden aria-labelledby="roadmapHead">
+    <h2 id="roadmapHead">About this sheet</h2>
+    <p class="hint">v1 · one file · saved on this device only · no server, no accounts.</p>
+    <p class="about">Record each collection and transfer, watch the net by material and by UK country, check the export, then hand the CSV to whoever files the EPR return.</p>
+    <p class="hint" style="margin:0">Nothing below is in this version yet — it is the plan.</p>
+
+    <div class="rgroup">
+      <h3>Next up</h3>
+      <ul>
+        <li>Reporting period filter (month / quarter)</li>
+        <li>Edit an entry, not just delete and re-add</li>
+        <li>Undo after a delete or a clear-all</li>
+        <li>A CSV per material, alongside the whole sheet</li>
+      </ul>
+    </div>
+
+    <div class="rgroup">
+      <h3>Then</h3>
+      <ul>
+        <li>Named sheets or depots, each with its own CSV</li>
+        <li>Import replace or append, with a dry-run diff</li>
+        <li>Duplicate detection on import (same day, country and material)</li>
+      </ul>
+    </div>
+
+    <div class="rgroup">
+      <h3>Later</h3>
+      <ul>
+        <li>Team sheet with sign-in and sync</li>
+        <li>Regulator-ready submission file</li>
+        <li>Change log (who changed what, and when)</li>
+      </ul>
+    </div>
+
+    <div class="rgroup decide">
+      <h3>To confirm</h3>
+      <ul>
+        <li>Does a transfer need its own waste type?</li>
+        <li>Which reporting period matters, and from when?</li>
+        <li>One device, or a shared team sheet?</li>
+      </ul>
+    </div>
+
+    <p class="src">The full checklist, the decisions and the open questions are in <b>ROADMAP.md</b> in the project.</p>
+    <div class="btnrow">
+      <button type="button" class="secondary" id="roadmapClose">Close</button>
+    </div>
+  </section>
+</div>
+
+<div class="bar" role="status" aria-live="polite">
+  <div class="bar-in">
+    <div>
+      <span class="bar-lab">Net across the UK</span>
+      <span class="bar-net" id="barNet">0<small>kg</small></span>
+    </div>
+    <div class="bar-warn" id="barWarn">No entries yet</div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var STORE_KEY = 'wasteweigh.sheet.v2';
+  var HEADER = ['waste_type', 'from_country', 'to_country', 'packaging_material', 'packaging_material_weight'];
+
+  var MATERIALS = [
+    { code: 'GL', name: 'Glass' },
+    { code: 'PC', name: 'Paper and card' },
+    { code: 'PL', name: 'Plastic' },
+    { code: 'ST', name: 'Steel' },
+    { code: 'AL', name: 'Aluminium' },
+    { code: 'WD', name: 'Wood' },
+    { code: 'FC', name: 'Fibre composite' },
+    { code: 'OT', name: 'Other' }
+  ];
+  var COUNTRIES = [
+    { code: 'EN', name: 'England' },
+    { code: 'NI', name: 'Northern Ireland' },
+    { code: 'SC', name: 'Scotland' },
+    { code: 'WS', name: 'Wales' }
+  ];
+  var MAT_CODES = MATERIALS.map(function (m) { return m.code; });
+  var CTY_CODES = COUNTRIES.map(function (c) { return c.code; });
+
+  var MAT_ALIAS = {
+    gl: 'GL', glass: 'GL', glassbottles: 'GL',
+    pc: 'PC', paper: 'PC', card: 'PC', board: 'PC', paperboard: 'PC',
+    paperandcard: 'PC', papercard: 'PC', paperandpaperboard: 'PC',
+    pl: 'PL', plastic: 'PL', plastics: 'PL',
+    st: 'ST', steel: 'ST',
+    al: 'AL', aluminium: 'AL', aluminum: 'AL',
+    wd: 'WD', wood: 'WD', timber: 'WD',
+    fc: 'FC', fibrecomposite: 'FC', fibreboard: 'FC', composite: 'FC', fibre: 'FC', fibrecompositematerial: 'FC',
+    ot: 'OT', other: 'OT', others: 'OT'
+  };
+  var CTY_ALIAS = {
+    en: 'EN', england: 'EN', eng: 'EN',
+    ni: 'NI', northernireland: 'NI', nireland: 'NI',
+    sc: 'SC', scotland: 'SC', sco: 'SC',
+    ws: 'WS', wales: 'WS', cymru: 'WS'
+  };
+
+  var nf1 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 1 });
+  var nf2 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+  var nf0 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
+  var nf3 = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function fmt(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    if (Math.abs(v) < 0.05) v = 0;
+    return nf1.format(v);
+  }
+  function fmt2(n) { var v = Number(n) || 0; return nf2.format(v); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function matLabel(code) {
+    for (var i = 0; i < MATERIALS.length; i++) if (MATERIALS[i].code === code) return MATERIALS[i].name;
+    return code;
+  }
+  function ctyLabel(code) {
+    for (var i = 0; i < COUNTRIES.length; i++) if (COUNTRIES[i].code === code) return COUNTRIES[i].name;
+    return code;
+  }
+  function idxOf(list, code) {
+    for (var i = 0; i < list.length; i++) if (list[i].code === code) return i;
+    return list.length + 1;
+  }
+
+  /* ---------- normalising ---------- */
+  function squash(s) {
+    return String(s == null ? '' : s).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  }
+  function normCountry(v) {
+    var raw = String(v == null ? '' : v).trim();
+    if (!raw) return '';
+    var k = squash(raw);
+    if (Object.prototype.hasOwnProperty.call(CTY_ALIAS, k)) return CTY_ALIAS[k];
+    return null;
+  }
+  function normMaterial(v) {
+    var raw = String(v == null ? '' : v).trim();
+    if (!raw) return null;
+    var k = squash(raw);
+    if (Object.prototype.hasOwnProperty.call(MAT_ALIAS, k)) return MAT_ALIAS[k];
+    // "GL — Glass" style: look for a leading code token
+    var head = raw.split(/[^A-Za-z]+/).filter(Boolean)[0];
+    if (head) {
+      var hk = squash(head);
+      if (MAT_CODES.indexOf(head.toUpperCase()) !== -1) return head.toUpperCase();
+      if (Object.prototype.hasOwnProperty.call(MAT_ALIAS, hk)) return MAT_ALIAS[hk];
+    }
+    return null;
+  }
+  function normType(v) {
+    var k = String(v == null ? '' : v).trim().toLowerCase().replace(/[^a-z]/g, '');
+    if (!k) return null;
+    if (k === 'cw' || k.indexOf('consumer') === 0) return 'CW';
+    if (k === 'ow' || k.indexOf('organisation') === 0 || k.indexOf('organization') === 0) return 'OW';
+    return null;
+  }
+  function parseKg(v) {
+    var s = String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, '');
+    s = s.replace(/kgs?$/, '').replace(/kg\.$/, '');
+    if (!s) return NaN;
+    s = s.replace(/,/g, '');
+    if (!/^\d*(\.\d+)?$/.test(s) || !/\d/.test(s)) return NaN;
+    var n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
+
+  /* ---------- store ---------- */
+  var idSeq = 0;
+  function newId() {
+    idSeq++;
+    return 'e' + Date.now().toString(36) + idSeq.toString(36);
+  }
+
+  function cleanEntry(e) {
+    if (!e || typeof e !== 'object') return null;
+    var material = MAT_CODES.indexOf(e.material) !== -1 ? e.material : null;
+    var from = CTY_CODES.indexOf(e.from) !== -1 ? e.from : null;
+    var wasteType = (e.wasteType === 'CW' || e.wasteType === 'OW') ? e.wasteType : null;
+    var weight = Number(e.weight);
+    if (!material || !from || !wasteType || !isFinite(weight) || weight < 0) return null;
+    var to = null;
+    if (e.to) {
+      to = CTY_CODES.indexOf(e.to) !== -1 ? e.to : null;
+      if (!to || to === from) return null;
+    }
+    return {
+      id: (typeof e.id === 'string' && e.id) ? e.id : newId(),
+      kind: to ? 'transfer' : 'collection',
+      material: material,
+      weight: weight,
+      wasteType: wasteType,
+      from: from,
+      to: to,
+      note: typeof e.note === 'string' ? e.note : '',
+      at: isFinite(Number(e.at)) ? Number(e.at) : Date.now()
+    };
+  }
+
+  var storageOk = true;
+  try {
+    localStorage.setItem('wasteweigh.probe', '1');
+    localStorage.removeItem('wasteweigh.probe');
+  } catch (e) {
+    storageOk = false;
+  }
+
+  function loadSheet() {
+    if (!storageOk) return null;
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.entries)) return null;
+      return { entries: data.entries.map(cleanEntry).filter(Boolean), demo: data.demo === true };
+    } catch (e) {
+      return null;
+    }
+  }
+  function saveEntries() {
+    if (!storageOk) return;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, entries: entries, demo: demoMode }));
+    } catch (e) { /* quota or private mode — keep going in memory */ }
+  }
+
+  /* ---------- demo ---------- */
+  function demoEntries() {
+    var now = Date.now();
+    var step = 3 * 36e5;
+    var rows = [
+      { kind: 'collection', material: 'PL', weight: 3120, wasteType: 'CW', from: 'EN', to: null, note: 'Mixed rigids, baled' },
+      { kind: 'collection', material: 'PC', weight: 2680, wasteType: 'CW', from: 'EN', to: null, note: 'Two bales, flat-packed' },
+      { kind: 'collection', material: 'GL', weight: 1240, wasteType: 'CW', from: 'EN', to: null, note: 'Baled, collected Tuesday' },
+      { kind: 'collection', material: 'PL', weight: 860, wasteType: 'OW', from: 'EN', to: null, note: '' },
+      { kind: 'collection', material: 'PL', weight: 720, wasteType: 'CW', from: 'SC', to: null, note: 'Depot skip' },
+      { kind: 'collection', material: 'ST', weight: 640, wasteType: 'OW', from: 'EN', to: null, note: 'Cans, loose' },
+      { kind: 'collection', material: 'PC', weight: 540, wasteType: 'CW', from: 'NI', to: null, note: '' },
+      { kind: 'collection', material: 'AL', weight: 410, wasteType: 'CW', from: 'EN', to: null, note: 'Foil and trays' },
+      { kind: 'collection', material: 'GL', weight: 380, wasteType: 'OW', from: 'SC', to: null, note: 'Jars, rinsed' },
+      { kind: 'collection', material: 'WD', weight: 260, wasteType: 'CW', from: 'SC', to: null, note: 'Pallets — reused on site' },
+      { kind: 'collection', material: 'PC', weight: 210, wasteType: 'OW', from: 'WS', to: null, note: '' },
+      { kind: 'collection', material: 'ST', weight: 180, wasteType: 'CW', from: 'WS', to: null, note: '' },
+      { kind: 'collection', material: 'FC', weight: 150, wasteType: 'CW', from: 'EN', to: null, note: 'Coffee cups' },
+      { kind: 'collection', material: 'AL', weight: 95, wasteType: 'OW', from: 'NI', to: null, note: '' },
+      { kind: 'collection', material: 'OT', weight: 70, wasteType: 'OW', from: 'WS', to: null, note: 'Composite film' },
+      { kind: 'transfer', material: 'PC', weight: 600, wasteType: 'CW', from: 'EN', to: 'WS', note: 'To the Cardiff MRF' },
+      { kind: 'transfer', material: 'ST', weight: 410, wasteType: 'OW', from: 'EN', to: 'WS', note: 'Metals backhaul' },
+      { kind: 'transfer', material: 'GL', weight: 320, wasteType: 'CW', from: 'EN', to: 'SC', note: 'Backhaul to Leeds depot' },
+      { kind: 'transfer', material: 'PL', weight: 240, wasteType: 'OW', from: 'EN', to: 'SC', note: '' },
+      { kind: 'transfer', material: 'AL', weight: 130, wasteType: 'CW', from: 'EN', to: 'SC', note: '' }
+    ];
+    return rows.map(function (r, i) {
+      var out = cleanEntry({
+        id: newId(), kind: r.kind, material: r.material, weight: r.weight,
+        wasteType: r.wasteType, from: r.from, to: r.to, note: r.note,
+        at: now - i * step
+      });
+      return out;
+    }).filter(Boolean);
+  }
+
+  /* ---------- state ---------- */
+  var sheet = loadSheet();
+  var entries = sheet ? sheet.entries : demoEntries();
+  var demoMode = sheet ? sheet.demo : true;
+  if (!sheet) saveEntries();
+
+  /* ---------- totals ---------- */
+  function totals() {
+    var t = {};
+    MATERIALS.forEach(function (m) { t[m.code] = { collected: 0, transferred: 0, rows: 0 }; });
+    entries.forEach(function (e) {
+      var r = t[e.material];
+      if (!r) return;
+      if (e.to) r.transferred += e.weight;
+      else r.collected += e.weight;
+    });
+    return t;
+  }
+  function countryTotals() {
+    var t = {};
+    COUNTRIES.forEach(function (c) { t[c.code] = { collected: 0, out: 0, in: 0 }; });
+    entries.forEach(function (e) {
+      if (e.to) {
+        if (t[e.from]) t[e.from].out += e.weight;
+        if (t[e.to]) t[e.to].in += e.weight;
+      } else if (t[e.from]) {
+        t[e.from].collected += e.weight;
+      }
+    });
+    return t;
+  }
+  function netTotal() {
+    var t = totals(), n = 0;
+    MAT_CODES.forEach(function (c) { n += t[c].collected - t[c].transferred; });
+    return n;
+  }
+  function overMaterials() {
+    var t = totals(), out = [];
+    MAT_CODES.forEach(function (c) {
+      if (t[c].transferred - t[c].collected > 1e-9) out.push(c);
+    });
+    return out;
+  }
+
+  /* ---------- CSV ---------- */
+  function aggregate() {
+    var map = {};
+    entries.forEach(function (e) {
+      var to = e.to || '';
+      var key = [e.wasteType, e.from, to, e.material].join('|');
+      if (!map[key]) {
+        map[key] = { wasteType: e.wasteType, from: e.from, to: to, mat: e.material, w: 0 };
+      }
+      map[key].w += e.weight;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; });
+  }
+
+  function buildCSV() {
+    var rows = aggregate();
+    rows.sort(function (a, b) {
+      return (idxOf([{ code: 'CW' }, { code: 'OW' }], a.wasteType) - idxOf([{ code: 'CW' }, { code: 'OW' }], b.wasteType)) ||
+        (idxOf(COUNTRIES, a.from) - idxOf(COUNTRIES, b.from)) ||
+        ((a.to ? idxOf(COUNTRIES, a.to) : -1) - (b.to ? idxOf(COUNTRIES, b.to) : -1)) ||
+        (idxOf(MATERIALS, a.mat) - idxOf(MATERIALS, b.mat));
+    });
+    var lines = [HEADER.join(',')];
+    var dropped = [];
+    rows.forEach(function (r) {
+      var w = Math.round(r.w);
+      if (w === 0) {
+        if (r.w > 0) dropped.push(r);
+        return;
+      }
+      lines.push([r.wasteType, r.from, r.to, r.mat, String(w)].join(','));
+    });
+    return { csv: lines.join('\n') + '\n', dropped: dropped, aggregated: rows };
+  }
+
+  function splitLine(line) {
+    var cells = [], cur = '', q = false, i, ch;
+    for (i = 0; i < line.length; i++) {
+      ch = line.charAt(i);
+      if (q) {
+        if (ch === '"') {
+          if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else { q = false; }
+        } else cur += ch;
+      } else {
+        if (ch === '"') q = true;
+        else if (ch === ',') { cells.push(cur); cur = ''; }
+        else cur += ch;
+      }
+    }
+    cells.push(cur);
+    return cells.map(function (c) { return c.trim(); });
+  }
+
+  function parseSheet(text) {
+    var raw = String(text == null ? '' : text).replace(/^\ufeff/, '');
+    if (!raw.trim()) return { error: 'Paste the rows first, or pick a CSV file.', rows: [], refused: [] };
+    var lines = raw.replace(/\r\n?/g, '\n').split('\n');
+    var rows = [], refused = [], headerSeen = false;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (!line.trim()) continue;
+      var ln = i + 1;
+      var cells = splitLine(line);
+      if (!headerSeen) {
+        var norm = cells.map(function (c) { return c.trim().toLowerCase(); });
+        var match = norm.length === HEADER.length;
+        if (match) {
+          for (var h = 0; h < HEADER.length; h++) {
+            if (norm[h] !== HEADER[h]) { match = false; break; }
+          }
+        }
+        if (!match) {
+          return {
+            error: 'The first row must be the header ' + HEADER.join(',') + '.',
+            rows: [], refused: []
+          };
+        }
+        headerSeen = true;
+        continue;
+      }
+      if (cells.length !== HEADER.length) {
+        refused.push({ line: ln, reason: 'Expected ' + HEADER.length + ' columns, found ' + cells.length + '.', raw: line });
+        continue;
+      }
+      var typeRaw = cells[0], fromRaw = cells[1], toRaw = cells[2], matRaw = cells[3], wRaw = cells[4];
+
+      var type = normType(typeRaw);
+      if (!type) {
+        refused.push({ line: ln, reason: typeRaw ? 'waste_type "' + typeRaw + '" is not CW or OW.' : 'waste_type is blank.', raw: line });
+        continue;
+      }
+      var from = normCountry(fromRaw);
+      if (!from) {
+        refused.push({
+          line: ln,
+          reason: from === null ? 'from_country "' + fromRaw + '" is not a UK country — use EN, NI, SC or WS.' : 'from_country is blank.',
+          raw: line
+        });
+        continue;
+      }
+      var to = normCountry(toRaw);
+      if (to === null) {
+        refused.push({ line: ln, reason: 'to_country "' + toRaw + '" is not a UK country — use EN, NI, SC or WS, or leave it blank for a collection.', raw: line });
+        continue;
+      }
+      if (to && to === from) {
+        refused.push({ line: ln, reason: 'A transfer cannot go from ' + from + ' to ' + to + ' — from and to must differ.', raw: line });
+        continue;
+      }
+      var mat = normMaterial(matRaw);
+      if (!mat) {
+        refused.push({
+          line: ln,
+          reason: matRaw ? 'packaging_material "' + matRaw + '" is not an EPR material — use GL, PC, PL, ST, AL, WD, FC or OT.' : 'packaging_material is blank.',
+          raw: line
+        });
+        continue;
+      }
+      var w = parseKg(wRaw);
+      if (!isFinite(w)) {
+        refused.push({ line: ln, reason: wRaw ? 'Weight "' + wRaw + '" is not a number.' : 'Weight is blank.', raw: line });
+        continue;
+      }
+      if (w < 0) {
+        refused.push({ line: ln, reason: 'Weight cannot be negative.', raw: line });
+        continue;
+      }
+      rows.push({
+        line: ln,
+        entry: {
+          kind: to ? 'transfer' : 'collection',
+          material: mat,
+          weight: w,
+          wasteType: type,
+          from: from,
+          to: to || null,
+          note: ''
+        }
+      });
+    }
+    if (!headerSeen) return { error: 'The first row must be the header ' + HEADER.join(',') + '.', rows: [], refused: [] };
+    return { error: null, rows: rows, refused: refused };
+  }
+
+  /* ---------- elements ---------- */
+  function el(id) { return document.getElementById(id); }
+
+  var menuBtn = el('menuBtn'), menu = el('menu'), demoBtn = el('demoBtn'), clearBtn = el('clearBtn');
+  var storageNote = el('storageNote');
+  var demoNote = el('demoNote'), demoClear = el('demoClear');
+  var tabCollect = el('tabCollect'), tabTransfer = el('tabTransfer');
+  var panelCollect = el('panelCollect'), panelTransfer = el('panelTransfer');
+  var cMaterial = el('cMaterial'), cWeight = el('cWeight'), cCountry = el('cCountry'), cType = el('cType'), cNote = el('cNote'), cErr = el('cErr');
+  var tMaterial = el('tMaterial'), tWeight = el('tWeight'), tFrom = el('tFrom'), tTo = el('tTo'), tType = el('tType'), tNote = el('tNote'), tErr = el('tErr'), tSwap = el('tSwap');
+  var materialsEl = el('materials'), countryBody = el('countryBody'), entriesEl = el('entries'), entryCount = el('entryCount');
+  var barNet = el('barNet'), barWarn = el('barWarn');
+  var exportBtn = el('exportBtn'), exportPanel = el('exportPanel'), csvOut = el('csvOut');
+  var copyBtn = el('copyBtn'), saveBtn = el('saveBtn'), shareBtn = el('shareBtn'), checkBtn = el('checkBtn'), checkOut = el('checkOut');
+  var importBtn = el('importBtn'), importPanel = el('importPanel'), csvIn = el('csvIn'), fileIn = el('fileIn');
+  var importCheckBtn = el('importCheckBtn'), importAddBtn = el('importAddBtn'), importOut = el('importOut');
+  var toastEl = el('toast');
+  var roadmapBtn = el('roadmapBtn'), roadmapCard = el('roadmapCard'), roadmapClose = el('roadmapClose');
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  /* ---------- render ---------- */
+  function renderMaterials() {
+    var t = totals();
+    var active = MATERIALS.filter(function (m) {
+      return t[m.code].collected > 0 || t[m.code].transferred > 0;
+    });
+    if (!active.length) {
+      materialsEl.innerHTML = '<p class="empty">No entries yet. Add a collection or a transfer above, or load the demo data from the ••• menu.</p>';
+      return;
+    }
+    materialsEl.innerHTML = active.map(function (m) {
+      var r = t[m.code];
+      var net = r.collected - r.transferred;
+      var over = (r.transferred - r.collected) > 1e-9;
+      var pct = r.collected > 0 ? Math.min(100, (r.transferred / r.collected) * 100) : (r.transferred > 0 ? 100 : 0);
+      var html = '<div class="matrow' + (over ? ' amber' : '') + '">';
+      html += '<div class="mathead">';
+      html += '<span class="matname"><span class="code">' + m.code + '</span>' + esc(m.name) + '</span>';
+      html += '<span class="matnet">' + fmt(net) + ' kg</span>';
+      html += '</div>';
+      html += '<div class="meter"><span style="width:' + pct.toFixed(1) + '%"></span></div>';
+      html += '<div class="matfigs">';
+      html += '<span>Collected<b>' + fmt(r.collected) + ' kg</b></span>';
+      html += '<span>Transferred<b>' + fmt(r.transferred) + ' kg</b></span>';
+      html += '<span>Net<b>' + fmt(net) + ' kg</b></span>';
+      html += '</div>';
+      if (over) {
+        html += '<div class="flag">Transferred ' + fmt(r.transferred - r.collected) + ' kg more than collected — check this material before reporting.</div>';
+      }
+      html += '</div>';
+      return html;
+    }).join('');
+  }
+
+  function renderCountries() {
+    var t = countryTotals();
+    countryBody.innerHTML = COUNTRIES.map(function (c) {
+      var r = t[c.code];
+      return '<tr>' +
+        '<td><b>' + esc(c.name) + '</b></td>' +
+        '<td><b>' + fmt(r.collected) + '</b></td>' +
+        '<td><b>' + fmt(r.out) + '</b></td>' +
+        '<td><b>' + fmt(r.in) + '</b></td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  function renderEntries() {
+    entryCount.textContent = entries.length ? '(' + entries.length + ')' : '';
+    if (!entries.length) {
+      entriesEl.innerHTML = '<li class="empty">The sheet is empty.</li>';
+      return;
+    }
+    var sorted = entries.slice().sort(function (a, b) { return b.at - a.at; });
+    var show = sorted.slice(0, 50);
+    var html = show.map(function (e) {
+      var where = e.to
+        ? ctyLabel(e.from) + ' → ' + ctyLabel(e.to)
+        : 'Collected in ' + ctyLabel(e.from);
+      return '<li class="entry">' +
+        '<div class="emain">' +
+        '<div class="etitle">' + fmt(e.weight) + ' kg <span class="code">' + e.material + '</span><span class="tag">' + e.wasteType + '</span></div>' +
+        '<div class="esub">' + esc(where) + (e.note ? ' · ' + esc(e.note) : '') + '</div>' +
+        '</div>' +
+        '<button type="button" class="del" data-del="' + esc(e.id) + '" aria-label="Delete this entry">×</button>' +
+        '</li>';
+    }).join('');
+    if (sorted.length > 50) {
+      html += '<li class="empty">Showing the latest 50 of ' + sorted.length + '.</li>';
+    }
+    entriesEl.innerHTML = html;
+  }
+
+  function renderBar() {
+    var t = totals();
+    var collected = 0, transferred = 0;
+    MAT_CODES.forEach(function (c) {
+      collected += t[c].collected;
+      transferred += t[c].transferred;
+    });
+    var net = collected - transferred;
+    var over = overMaterials();
+    barNet.innerHTML = fmt(net) + '<small>kg</small>';
+    if (!entries.length) {
+      barWarn.classList.remove('hot');
+      barWarn.textContent = 'No entries yet';
+    } else if (over.length) {
+      barWarn.classList.add('hot');
+      barWarn.textContent = over.length + (over.length === 1 ? ' material' : ' materials') + ' over-transferred';
+    } else {
+      barWarn.classList.remove('hot');
+      barWarn.textContent = 'No over-transfers';
+    }
+  }
+
+  function render() {
+    demoNote.hidden = !demoMode;
+    renderMaterials();
+    renderCountries();
+    renderEntries();
+    renderBar();
+    saveEntries();
+  }
+
+  /* ---------- segmented control ---------- */
+  function segSet(seg, val) {
+    Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-v') === val ? 'true' : 'false');
+    });
+  }
+  function segGet(seg) {
+    var b = seg.querySelector('[aria-pressed="true"]');
+    return b ? b.getAttribute('data-v') : 'CW';
+  }
+  function wireSeg(seg) {
+    seg.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button') : null;
+      if (!b || !seg.contains(b)) return;
+      segSet(seg, b.getAttribute('data-v'));
+    });
+  }
+
+  /* ---------- forms ---------- */
+  function showErr(node, msg) {
+    node.textContent = msg;
+    node.hidden = false;
+  }
+  function hideErr(node) {
+    node.textContent = '';
+    node.hidden = true;
+  }
+
+  function addEntry(data) {
+    var entry = cleanEntry({
+      id: newId(),
+      kind: data.to ? 'transfer' : 'collection',
+      material: data.material,
+      weight: data.weight,
+      wasteType: data.wasteType,
+      from: data.from,
+      to: data.to || null,
+      note: data.note || '',
+      at: Date.now()
+    });
+    if (!entry) return null;
+    entries.push(entry);
+    demoMode = false;
+    render();
+    return entry;
+  }
+
+  panelCollect.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var weight = parseKg(cWeight.value);
+    if (!isFinite(weight)) return showErr(cErr, 'Enter a weight in kilograms, e.g. 120.5.');
+    if (weight <= 0) return showErr(cErr, 'Weight must be more than 0 kg.');
+    hideErr(cErr);
+    addEntry({
+      material: cMaterial.value,
+      weight: weight,
+      wasteType: segGet(cType),
+      from: cCountry.value,
+      to: null,
+      note: cNote.value.trim()
+    });
+    cWeight.value = '';
+    cNote.value = '';
+    cWeight.blur();
+    toast('Collection added');
+  });
+
+  panelTransfer.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var weight = parseKg(tWeight.value);
+    if (!isFinite(weight)) return showErr(tErr, 'Enter a weight in kilograms, e.g. 120.5.');
+    if (weight <= 0) return showErr(tErr, 'Weight must be more than 0 kg.');
+    if (tFrom.value === tTo.value) return showErr(tErr, 'A transfer must move between two different countries.');
+    hideErr(tErr);
+    addEntry({
+      material: tMaterial.value,
+      weight: weight,
+      wasteType: segGet(tType),
+      from: tFrom.value,
+      to: tTo.value,
+      note: tNote.value.trim()
+    });
+    tWeight.value = '';
+    tNote.value = '';
+    tWeight.blur();
+    toast('Transfer added');
+  });
+
+  tSwap.addEventListener('click', function () {
+    var a = tFrom.value;
+    tFrom.value = tTo.value;
+    tTo.value = a;
+    hideErr(tErr);
+  });
+
+  entriesEl.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-del]') : null;
+    if (!b) return;
+    var id = b.getAttribute('data-del');
+    entries = entries.filter(function (e) { return e.id !== id; });
+    demoMode = false;
+    render();
+    toast('Entry deleted');
+  });
+
+  /* ---------- tabs ---------- */
+  function showTab(which) {
+    var isCollect = which === 'collect';
+    tabCollect.setAttribute('aria-selected', isCollect ? 'true' : 'false');
+    tabTransfer.setAttribute('aria-selected', isCollect ? 'false' : 'true');
+    panelCollect.hidden = !isCollect;
+    panelTransfer.hidden = isCollect;
+  }
+  tabCollect.addEventListener('click', function () { showTab('collect'); });
+  tabTransfer.addEventListener('click', function () { showTab('transfer'); });
+
+  /* ---------- menu ---------- */
+  function closeMenu() {
+    menu.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  menuBtn.addEventListener('click', function (ev) {
+    ev.stopPropagation();
+    var open = menu.hidden;
+    menu.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.addEventListener('click', function (ev) {
+    if (menu.hidden) return;
+    if (menu.contains(ev.target) || menuBtn.contains(ev.target)) return;
+    closeMenu();
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && !menu.hidden) closeMenu();
+  });
+
+  demoBtn.addEventListener('click', function () {
+    closeMenu();
+    if (entries.length && !demoMode && !window.confirm('Replace the current sheet with the demo data?')) return;
+    entries = demoEntries();
+    demoMode = true;
+    render();
+    toast('Demo data loaded');
+  });
+
+  demoClear.addEventListener('click', function () {
+    entries = [];
+    demoMode = false;
+    render();
+    toast('Sheet is yours — demo cleared');
+  });
+
+  clearBtn.addEventListener('click', function () {
+    closeMenu();
+    if (!entries.length) {
+      toast('The sheet is already empty');
+      return;
+    }
+    if (!window.confirm('Delete every entry in this sheet? This cannot be undone.')) return;
+    entries = [];
+    demoMode = false;
+    render();
+    toast('Sheet cleared');
+  });
+
+  /* ---------- export ---------- */
+  var lastCSV = '';
+
+  function openExport() {
+    var built = buildCSV();
+    lastCSV = built.csv;
+    csvOut.value = built.csv;
+    exportPanel.hidden = false;
+    importPanel.hidden = true;
+    checkOut.hidden = true;
+    checkOut.innerHTML = '';
+    if (window.innerWidth < 900) exportPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  exportBtn.addEventListener('click', function () {
+    if (exportPanel.hidden) {
+      openExport();
+    } else {
+      exportPanel.hidden = true;
+    }
+  });
+
+  copyBtn.addEventListener('click', function () {
+    var text = lastCSV || buildCSV().csv;
+    function fallback() {
+      try {
+        csvOut.focus();
+        csvOut.select();
+        var ok = document.execCommand('copy');
+        toast(ok ? 'CSV copied' : 'Select the text and copy it');
+      } catch (e) {
+        toast('Select the text and copy it');
+      }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast('CSV copied');
+      }).catch(fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  function downloadCSV(text) {
+    try {
+      var blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
+      if (window.URL && window.URL.createObjectURL) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'waste-sheet.csv';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        toast('Saving waste-sheet.csv');
+        return;
+      }
+    } catch (e) { /* fall through */ }
+    toast('Open the Share option to save the file');
+  }
+
+  saveBtn.addEventListener('click', function () {
+    downloadCSV(lastCSV || buildCSV().csv);
+  });
+
+  var canShareFiles = false;
+  try {
+    canShareFiles = !!(navigator.canShare && window.File && navigator.canShare({ files: [new File(['a'], 'a.csv', { type: 'text/csv' })] }));
+  } catch (e) {
+    canShareFiles = false;
+  }
+  if (canShareFiles) shareBtn.hidden = false;
+
+  shareBtn.addEventListener('click', function () {
+    var text = lastCSV || buildCSV().csv;
+    try {
+      var file = new File([text], 'waste-sheet.csv', { type: 'text/csv' });
+      navigator.share({ files: [file], title: 'Waste sheet' }).catch(function () {});
+    } catch (e) {
+      downloadCSV(text);
+    }
+  });
+
+  /* ---------- self-check ---------- */
+  function runSelfCheck() {
+    checkOut.hidden = false;
+    if (!entries.length) {
+      checkOut.innerHTML = '<div class="check-head bad">The sheet is empty — there is nothing to export or check.</div>';
+      return;
+    }
+    var built = buildCSV();
+    var parsed = parseSheet(built.csv);
+    if (parsed.error) {
+      checkOut.innerHTML = '<div class="check-head bad">The export did not re-read: ' + esc(parsed.error) + '</div>';
+      return;
+    }
+
+    var screen = totals();
+    var exp = {};
+    MAT_CODES.forEach(function (c) { exp[c] = { collected: 0, transferred: 0, rows: 0 }; });
+    parsed.rows.forEach(function (r) {
+      var e = r.entry;
+      var t = exp[e.material];
+      if (!t) return;
+      t.rows++;
+      if (e.to) t.transferred += e.weight;
+      else t.collected += e.weight;
+    });
+
+    var allOk = true;
+    var rowsHtml = '';
+    MATERIALS.forEach(function (m) {
+      var s = screen[m.code], x = exp[m.code];
+      var sNet = s.collected - s.transferred;
+      var xNet = x.collected - x.transferred;
+      var diff = xNet - sNet;
+      var tol = 0.5 * x.rows + 1e-9;
+      var ok = Math.abs(diff) <= tol;
+      if (!ok) allOk = false;
+      if (x.rows === 0 && sNet === 0) return;
+      rowsHtml += '<tr>' +
+        '<td>' + m.code + '</td>' +
+        '<td>' + fmt(sNet) + '</td>' +
+        '<td>' + fmt(xNet) + '</td>' +
+        '<td>' + (ok ? '<span class="okdot">✓</span>' : '<span class="baddot">!</span>') + (diff > 0 ? '+' : '') + fmt(diff) + '</td>' +
+        '<td>' + nf0.format(x.rows) + '</td>' +
+        '</tr>';
+    });
+
+    var refusedBad = parsed.refused.length > 0;
+    if (refusedBad) allOk = false;
+
+    var dropped = built.dropped;
+    var droppedHtml;
+    if (dropped.length) {
+      droppedHtml = '<p class="hint" style="margin:10px 0 0">Left out — each rounds to 0 kg, so under 0.5 kg: ' +
+        dropped.map(function (d) {
+          return ctyLabelShort(d.from) + (d.to ? ' → ' + ctyLabelShort(d.to) : '') + ' ' + d.mat + ' ' + nf2.format(d.w) + ' kg';
+        }).join(', ') + '.</p>';
+    } else {
+      droppedHtml = '<p class="hint" style="margin:10px 0 0">No rows fell under 0.5 kg.</p>';
+    }
+
+    var headline = allOk
+      ? 'Export checked: ' + nf0.format(parsed.rows.length) + ' rows, net matches the screen.'
+      : 'Export checked: ' + nf0.format(parsed.rows.length) + ' rows, net does not match the screen.';
+
+    var body = '<div class="check-head ' + (allOk ? 'ok' : 'bad') + '">' + headline + '</div>';
+    body += '<div class="table-scroll"><table><thead><tr>' +
+      '<th scope="col">Mat</th><th scope="col">Screen</th><th scope="col">Export</th><th scope="col">Diff</th><th scope="col">Rows</th>' +
+      '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>';
+    body += '<p class="hint" style="margin:10px 0 0">Net is in kg. Whole-kilogram rows can move a net by up to 0.5 kg each, so each material is inside that allowance.</p>';
+    body += droppedHtml;
+    if (refusedBad) {
+      body += '<p class="hint" style="margin:10px 0 0">' + parsed.refused.length + ' row(s) did not re-read:</p>' +
+        '<ul class="refused">' + parsed.refused.slice(0, 6).map(function (r) {
+          return '<li>Line ' + r.line + ': ' + esc(r.reason) + '</li>';
+        }).join('') + '</ul>';
+    }
+    checkOut.innerHTML = body;
+  }
+
+  function ctyLabelShort(code) {
+    return code || '';
+  }
+
+  checkBtn.addEventListener('click', runSelfCheck);
+
+  /* ---------- import ---------- */
+  var lastParse = null;
+  var pendingRows = null;
+
+  function renderImportOut(added) {
+    importOut.hidden = false;
+    if (!lastParse) return;
+    if (lastParse.error) {
+      importOut.innerHTML = '<div class="check-head bad">' + esc(lastParse.error) + '</div>';
+      return;
+    }
+    var rows = lastParse.rows, refused = lastParse.refused;
+    var cols = rows.filter(function (r) { return r.entry.kind === 'collection'; }).length;
+    var trs = rows.length - cols;
+    var total = rows.reduce(function (a, r) { return a + r.entry.weight; }, 0);
+
+    var head;
+    var cls;
+    if (added) {
+      head = 'Added ' + added + ' row' + (added === 1 ? '' : 's') + ' to the sheet.';
+      cls = 'ok';
+    } else if (rows.length) {
+      head = rows.length + ' ready — ' + cols + ' collection' + (cols === 1 ? '' : 's') + ', ' + trs + ' transfer' + (trs === 1 ? '' : 's') +
+        (refused.length ? ' · ' + refused.length + ' refused' : ' · nothing refused');
+      cls = refused.length ? '' : 'ok';
+    } else {
+      head = 'Nothing usable — ' + refused.length + ' row' + (refused.length === 1 ? '' : 's') + ' refused.';
+      cls = 'bad';
+    }
+
+    var html = '<div class="check-head ' + cls + '">' + head + '</div>';
+    if (rows.length) {
+      html += '<p class="hint" style="margin:0">' + fmt(total) + ' kg in total.</p>';
+    }
+    if (refused.length) {
+      html += '<ul class="refused">' + refused.slice(0, 20).map(function (r) {
+        return '<li>Line ' + r.line + ': ' + esc(r.reason) + '</li>';
+      }).join('') + (refused.length > 20 ? '<li>…and ' + (refused.length - 20) + ' more.</li>' : '') + '</ul>';
+    }
+    importOut.innerHTML = html;
+  }
+
+  function runImportCheck() {
+    lastParse = parseSheet(csvIn.value);
+    pendingRows = (lastParse.error || !lastParse.rows.length) ? null : lastParse.rows;
+    importAddBtn.disabled = !pendingRows;
+    importAddBtn.textContent = pendingRows ? 'Add ' + pendingRows.length + ' row' + (pendingRows.length === 1 ? '' : 's') : 'Add rows';
+    renderImportOut(0);
+  }
+
+  importBtn.addEventListener('click', function () {
+    if (importPanel.hidden) {
+      importPanel.hidden = false;
+      exportPanel.hidden = true;
+      if (window.innerWidth < 900) importPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      importPanel.hidden = true;
+    }
+  });
+
+  importCheckBtn.addEventListener('click', runImportCheck);
+
+  csvIn.addEventListener('input', function () {
+    lastParse = null;
+    pendingRows = null;
+    importAddBtn.disabled = true;
+    importAddBtn.textContent = 'Add rows';
+    importOut.hidden = true;
+    importOut.innerHTML = '';
+  });
+
+  fileIn.addEventListener('change', function () {
+    var f = fileIn.files && fileIn.files[0];
+    if (!f) return;
+    try {
+      var reader = new FileReader();
+      reader.onload = function () {
+        csvIn.value = String(reader.result || '');
+        lastParse = null;
+        runImportCheck();
+        toast('File read — check the rows');
+      };
+      reader.onerror = function () {
+        importOut.hidden = false;
+        importOut.innerHTML = '<div class="check-head bad">That file could not be read.</div>';
+      };
+      reader.readAsText(f);
+    } catch (e) {
+      importOut.hidden = false;
+      importOut.innerHTML = '<div class="check-head bad">Reading files is not available here — paste the rows instead.</div>';
+    }
+  });
+
+  importAddBtn.addEventListener('click', function () {
+    if (!pendingRows || !pendingRows.length) return;
+    var at = Date.now();
+    var added = 0;
+    pendingRows.forEach(function (r, i) {
+      var entry = cleanEntry({
+        id: newId(),
+        kind: r.entry.kind,
+        material: r.entry.material,
+        weight: r.entry.weight,
+        wasteType: r.entry.wasteType,
+        from: r.entry.from,
+        to: r.entry.to,
+        note: '',
+        at: at - i
+      });
+      if (entry) {
+        entries.push(entry);
+        added++;
+      }
+    });
+    pendingRows = null;
+    importAddBtn.disabled = true;
+    importAddBtn.textContent = 'Add rows';
+    csvIn.value = '';
+    if (added) demoMode = false;
+    render();
+    renderImportOut(added);
+    toast('Added ' + added + ' row' + (added === 1 ? '' : 's'));
+  });
+
+  /* ---------- about & roadmap ---------- */
+  roadmapBtn.addEventListener('click', function () {
+    closeMenu();
+    roadmapCard.hidden = false;
+    roadmapCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  roadmapClose.addEventListener('click', function () {
+    roadmapCard.hidden = true;
+  });
+
+  /* ---------- boot ---------- */
+  function fillSelects() {
+    var matOpts = MATERIALS.map(function (m) {
+      return '<option value="' + m.code + '">' + m.code + ' — ' + esc(m.name) + '</option>';
+    }).join('');
+    var ctyOpts = COUNTRIES.map(function (c) {
+      return '<option value="' + c.code + '">' + c.code + ' — ' + esc(c.name) + '</option>';
+    }).join('');
+    cMaterial.innerHTML = matOpts;
+    tMaterial.innerHTML = matOpts;
+    cCountry.innerHTML = ctyOpts;
+    tFrom.innerHTML = ctyOpts;
+    tTo.innerHTML = ctyOpts;
+  }
+
+  function boot() {
+    if (!storageOk) storageNote.hidden = false;
+    fillSelects();
+
+    cMaterial.value = 'PL';
+    cCountry.value = 'EN';
+    segSet(cType, 'CW');
+
+    tMaterial.value = 'PC';
+    tFrom.value = 'EN';
+    tTo.value = 'SC';
+    segSet(tType, 'OW');
+
+    wireSeg(cType);
+    wireSeg(tType);
+
+    showTab('collect');
+    render();
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

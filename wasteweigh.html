@@ -261,6 +261,8 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   max-width:calc(100% - 40px);text-align:center;
 }
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.toast button{pointer-events:auto;margin-left:10px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:3px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.cxl{display:block;margin:8px auto 0}
 
 @media (prefers-reduced-motion: reduce){
   .toast{transition:none}
@@ -272,7 +274,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   <header class="top">
     <div>
       <h1>WasteWeigh</h1>
-      <p class="sub">Internal waste sheet · v1</p>
+      <p class="sub">Internal waste sheet · v2</p>
     </div>
     <button type="button" id="menuBtn" class="icon-btn" aria-expanded="false" aria-controls="menu" aria-label="Sheet options">•••</button>
   </header>
@@ -291,6 +293,19 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     <span>Demo sheet — these figures are fictional.</span>
     <button type="button" id="demoClear">Start my own</button>
   </div>
+
+  <label class="field" style="margin:0 0 14px">
+    <span class="label">Reporting period <i>figures, bar and export follow this</i></span>
+    <div class="selectwrap">
+      <select id="periodSel">
+        <option value="all">All time</option>
+        <option value="month">This month</option>
+        <option value="lastmonth">Last month</option>
+        <option value="quarter">This quarter</option>
+        <option value="lastquarter">Last quarter</option>
+      </select>
+    </div>
+  </label>
 
   <!-- record -->
   <section class="card" aria-label="Record an entry">
@@ -324,7 +339,8 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
         <input id="cNote" type="text" placeholder="e.g. baled, picked up Tue" autocomplete="off">
       </label>
       <p class="err" id="cErr" hidden></p>
-      <button type="submit" class="primary">Add collection</button>
+      <button type="submit" class="primary" id="cSubmit">Add collection</button>
+      <button type="button" class="swaptext cxl" id="cCancel" hidden>Cancel edit</button>
     </form>
 
     <form id="panelTransfer" role="tabpanel" aria-labelledby="tabTransfer" hidden novalidate>
@@ -359,7 +375,8 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
         <input id="tNote" type="text" placeholder="e.g. backhaul to Leeds depot" autocomplete="off">
       </label>
       <p class="err" id="tErr" hidden></p>
-      <button type="submit" class="primary">Add transfer</button>
+      <button type="submit" class="primary" id="tSubmit">Add transfer</button>
+      <button type="button" class="swaptext cxl" id="tCancel" hidden>Cancel edit</button>
     </form>
   </section>
 
@@ -407,6 +424,10 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     <div id="exportPanel" hidden>
       <p class="hint" style="margin:14px 0 6px">Header</p>
       <p class="hint" style="margin:0 0 10px"><code class="mono">waste_type,from_country,to_country,packaging_material,packaging_material_weight</code></p>
+      <label class="field" style="margin:0 0 10px">
+        <span class="label">Material to export</span>
+        <div class="selectwrap"><select id="xMaterial"></select></div>
+      </label>
       <textarea id="csvOut" rows="9" readonly spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Exported CSV"></textarea>
       <div class="btnrow">
         <button type="button" class="secondary" id="copyBtn">Copy</button>
@@ -434,22 +455,22 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   <!-- about & roadmap -->
   <section class="card" id="roadmapCard" hidden aria-labelledby="roadmapHead">
     <h2 id="roadmapHead">About this sheet</h2>
-    <p class="hint">v1 · one file · saved on this device only · no server, no accounts.</p>
+    <p class="hint">v2 · one file · saved on this device only · no server, no accounts.</p>
     <p class="about">Record each collection and transfer, watch the net by material and by UK country, check the export, then hand the CSV to whoever files the EPR return.</p>
-    <p class="hint" style="margin:0">Nothing below is in this version yet — it is the plan.</p>
-
     <div class="rgroup">
-      <h3>Next up</h3>
+      <h3>In this version</h3>
       <ul>
         <li>Reporting period filter (month / quarter)</li>
-        <li>Edit an entry, not just delete and re-add</li>
+        <li>Edit an entry in place, with a date and time on each row</li>
         <li>Undo after a delete or a clear-all</li>
-        <li>A CSV per material, alongside the whole sheet</li>
+        <li>Export the whole sheet or a single material</li>
       </ul>
     </div>
 
+    <p class="hint" style="margin:14px 0 0">Everything below is still the plan.</p>
+
     <div class="rgroup">
-      <h3>Then</h3>
+      <h3>Next up</h3>
       <ul>
         <li>Named sheets or depots, each with its own CSV</li>
         <li>Import replace or append, with a dry-run diff</li>
@@ -485,14 +506,14 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
 <div class="bar" role="status" aria-live="polite">
   <div class="bar-in">
     <div>
-      <span class="bar-lab">Net across the UK</span>
+      <span class="bar-lab" id="barLab">Net across the UK</span>
       <span class="bar-net" id="barNet">0<small>kg</small></span>
     </div>
     <div class="bar-warn" id="barWarn">No entries yet</div>
   </div>
 </div>
 
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button type="button" id="toastAct" hidden></button></div>
 
 <script>
 (function () {
@@ -542,6 +563,11 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   var nf2 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
   var nf0 = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 });
   var nf3 = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  var dtf = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function fmtDate(ts) {
+    var d = new Date(ts);
+    return isFinite(d.getTime()) ? dtf.format(d) : '';
+  }
 
   function fmt(n) {
     var v = Number(n);
@@ -657,7 +683,11 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
       if (!raw) return null;
       var data = JSON.parse(raw);
       if (!data || !Array.isArray(data.entries)) return null;
-      return { entries: data.entries.map(cleanEntry).filter(Boolean), demo: data.demo === true };
+      return {
+        entries: data.entries.map(cleanEntry).filter(Boolean),
+        demo: data.demo === true,
+        period: typeof data.period === 'string' ? data.period : 'all'
+      };
     } catch (e) {
       return null;
     }
@@ -665,7 +695,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   function saveEntries() {
     if (!storageOk) return;
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, entries: entries, demo: demoMode }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, entries: entries, demo: demoMode, period: period }));
     } catch (e) { /* quota or private mode — keep going in memory */ }
   }
 
@@ -709,13 +739,37 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   var sheet = loadSheet();
   var entries = sheet ? sheet.entries : demoEntries();
   var demoMode = sheet ? sheet.demo : true;
+  var period = sheet && sheet.period ? sheet.period : 'all';
   if (!sheet) saveEntries();
+
+  /* ---------- period ---------- */
+  var PERIODS = {
+    all: 'All time',
+    month: 'This month',
+    lastmonth: 'Last month',
+    quarter: 'This quarter',
+    lastquarter: 'Last quarter'
+  };
+  function periodRange() {
+    var now = new Date();
+    var y = now.getFullYear(), m = now.getMonth();
+    var q0 = Math.floor(m / 3) * 3;
+    if (period === 'month') return [new Date(y, m, 1).getTime(), Infinity];
+    if (period === 'lastmonth') return [new Date(y, m - 1, 1).getTime(), new Date(y, m, 1).getTime()];
+    if (period === 'quarter') return [new Date(y, q0, 1).getTime(), Infinity];
+    if (period === 'lastquarter') return [new Date(y, q0 - 3, 1).getTime(), new Date(y, q0, 1).getTime()];
+    return [0, Infinity];
+  }
+  function periodEntries() {
+    var r = periodRange();
+    return entries.filter(function (e) { return e.at >= r[0] && e.at < r[1]; });
+  }
 
   /* ---------- totals ---------- */
   function totals() {
     var t = {};
     MATERIALS.forEach(function (m) { t[m.code] = { collected: 0, transferred: 0, rows: 0 }; });
-    entries.forEach(function (e) {
+    periodEntries().forEach(function (e) {
       var r = t[e.material];
       if (!r) return;
       if (e.to) r.transferred += e.weight;
@@ -726,7 +780,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   function countryTotals() {
     var t = {};
     COUNTRIES.forEach(function (c) { t[c.code] = { collected: 0, out: 0, in: 0 }; });
-    entries.forEach(function (e) {
+    periodEntries().forEach(function (e) {
       if (e.to) {
         if (t[e.from]) t[e.from].out += e.weight;
         if (t[e.to]) t[e.to].in += e.weight;
@@ -752,7 +806,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   /* ---------- CSV ---------- */
   function aggregate() {
     var map = {};
-    entries.forEach(function (e) {
+    periodEntries().forEach(function (e) {
       var to = e.to || '';
       var key = [e.wasteType, e.from, to, e.material].join('|');
       if (!map[key]) {
@@ -763,8 +817,9 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     return Object.keys(map).map(function (k) { return map[k]; });
   }
 
-  function buildCSV() {
+  function buildCSV(onlyMat) {
     var rows = aggregate();
+    if (onlyMat) rows = rows.filter(function (r) { return r.mat === onlyMat; });
     rows.sort(function (a, b) {
       return (idxOf([{ code: 'CW' }, { code: 'OW' }], a.wasteType) - idxOf([{ code: 'CW' }, { code: 'OW' }], b.wasteType)) ||
         (idxOf(COUNTRIES, a.from) - idxOf(COUNTRIES, b.from)) ||
@@ -909,16 +964,29 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   var copyBtn = el('copyBtn'), saveBtn = el('saveBtn'), shareBtn = el('shareBtn'), checkBtn = el('checkBtn'), checkOut = el('checkOut');
   var importBtn = el('importBtn'), importPanel = el('importPanel'), csvIn = el('csvIn'), fileIn = el('fileIn');
   var importCheckBtn = el('importCheckBtn'), importAddBtn = el('importAddBtn'), importOut = el('importOut');
-  var toastEl = el('toast');
+  var toastEl = el('toast'), toastMsg = el('toastMsg'), toastAct = el('toastAct');
+  var periodSel = el('periodSel'), xMaterial = el('xMaterial'), barLab = el('barLab');
+  var cSubmit = el('cSubmit'), cCancel = el('cCancel'), tSubmit = el('tSubmit'), tCancel = el('tCancel');
   var roadmapBtn = el('roadmapBtn'), roadmapCard = el('roadmapCard'), roadmapClose = el('roadmapClose');
 
   /* ---------- toast ---------- */
   var toastTimer = null;
-  function toast(msg) {
-    toastEl.textContent = msg;
+  function toast(msg, actLabel, actFn) {
+    toastMsg.textContent = msg;
+    if (actLabel && actFn) {
+      toastAct.textContent = actLabel;
+      toastAct.hidden = false;
+      toastAct.onclick = function () {
+        toastEl.classList.remove('show');
+        actFn();
+      };
+    } else {
+      toastAct.hidden = true;
+      toastAct.onclick = null;
+    }
     toastEl.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, actLabel ? 6000 : 1900);
   }
 
   /* ---------- render ---------- */
@@ -928,7 +996,9 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
       return t[m.code].collected > 0 || t[m.code].transferred > 0;
     });
     if (!active.length) {
-      materialsEl.innerHTML = '<p class="empty">No entries yet. Add a collection or a transfer above, or load the demo data from the ••• menu.</p>';
+      materialsEl.innerHTML = entries.length
+        ? '<p class="empty">No entries in this period. Pick a wider period above, or add an entry.</p>'
+        : '<p class="empty">No entries yet. Add a collection or a transfer above, or load the demo data from the ••• menu.</p>';
       return;
     }
     materialsEl.innerHTML = active.map(function (m) {
@@ -983,8 +1053,9 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
       return '<li class="entry">' +
         '<div class="emain">' +
         '<div class="etitle">' + fmt(e.weight) + ' kg <span class="code">' + e.material + '</span><span class="tag">' + e.wasteType + '</span></div>' +
-        '<div class="esub">' + esc(where) + (e.note ? ' · ' + esc(e.note) : '') + '</div>' +
+        '<div class="esub">' + esc(fmtDate(e.at)) + ' · ' + esc(where) + (e.note ? ' · ' + esc(e.note) : '') + '</div>' +
         '</div>' +
+        '<button type="button" class="del" data-edit="' + esc(e.id) + '" aria-label="Edit this entry">✎</button>' +
         '<button type="button" class="del" data-del="' + esc(e.id) + '" aria-label="Delete this entry">×</button>' +
         '</li>';
     }).join('');
@@ -995,6 +1066,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   }
 
   function renderBar() {
+    barLab.textContent = period === 'all' ? 'Net across the UK' : 'Net across the UK · ' + PERIODS[period];
     var t = totals();
     var collected = 0, transferred = 0;
     MAT_CODES.forEach(function (c) {
@@ -1053,6 +1125,71 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     node.hidden = true;
   }
 
+  var editingId = null;
+
+  function startEdit(id) {
+    var e = null;
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].id === id) { e = entries[i]; break; }
+    }
+    if (!e) return;
+    editingId = id;
+    if (e.to) {
+      showTab('transfer');
+      tMaterial.value = e.material;
+      tWeight.value = String(e.weight);
+      tFrom.value = e.from;
+      tTo.value = e.to;
+      segSet(tType, e.wasteType);
+      tNote.value = e.note;
+      tSubmit.textContent = 'Save changes';
+      tCancel.hidden = false;
+      hideErr(tErr);
+    } else {
+      showTab('collect');
+      cMaterial.value = e.material;
+      cWeight.value = String(e.weight);
+      cCountry.value = e.from;
+      segSet(cType, e.wasteType);
+      cNote.value = e.note;
+      cSubmit.textContent = 'Save changes';
+      cCancel.hidden = false;
+      hideErr(cErr);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function stopEdit() {
+    editingId = null;
+    cSubmit.textContent = 'Add collection';
+    cCancel.hidden = true;
+    tSubmit.textContent = 'Add transfer';
+    tCancel.hidden = true;
+  }
+
+  function applyEdit(data) {
+    for (var i = 0; i < entries.length; i++) {
+      if (entries[i].id !== editingId) continue;
+      var updated = cleanEntry({
+        id: entries[i].id,
+        material: data.material,
+        weight: data.weight,
+        wasteType: data.wasteType,
+        from: data.from,
+        to: data.to || null,
+        note: data.note || '',
+        at: entries[i].at
+      });
+      if (!updated) return false;
+      entries[i] = updated;
+      demoMode = false;
+      stopEdit();
+      render();
+      return true;
+    }
+    return false;
+  }
+
   function addEntry(data) {
     var entry = cleanEntry({
       id: newId(),
@@ -1078,18 +1215,24 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     if (!isFinite(weight)) return showErr(cErr, 'Enter a weight in kilograms, e.g. 120.5.');
     if (weight <= 0) return showErr(cErr, 'Weight must be more than 0 kg.');
     hideErr(cErr);
-    addEntry({
+    var data = {
       material: cMaterial.value,
       weight: weight,
       wasteType: segGet(cType),
       from: cCountry.value,
       to: null,
       note: cNote.value.trim()
-    });
+    };
+    if (editingId) {
+      applyEdit(data);
+      toast('Entry updated');
+    } else {
+      addEntry(data);
+      toast('Collection added');
+    }
     cWeight.value = '';
     cNote.value = '';
     cWeight.blur();
-    toast('Collection added');
   });
 
   panelTransfer.addEventListener('submit', function (ev) {
@@ -1099,18 +1242,24 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     if (weight <= 0) return showErr(tErr, 'Weight must be more than 0 kg.');
     if (tFrom.value === tTo.value) return showErr(tErr, 'A transfer must move between two different countries.');
     hideErr(tErr);
-    addEntry({
+    var data = {
       material: tMaterial.value,
       weight: weight,
       wasteType: segGet(tType),
       from: tFrom.value,
       to: tTo.value,
       note: tNote.value.trim()
-    });
+    };
+    if (editingId) {
+      applyEdit(data);
+      toast('Entry updated');
+    } else {
+      addEntry(data);
+      toast('Transfer added');
+    }
     tWeight.value = '';
     tNote.value = '';
     tWeight.blur();
-    toast('Transfer added');
   });
 
   tSwap.addEventListener('click', function () {
@@ -1121,13 +1270,24 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   });
 
   entriesEl.addEventListener('click', function (ev) {
+    var eb = ev.target.closest ? ev.target.closest('[data-edit]') : null;
+    if (eb) {
+      startEdit(eb.getAttribute('data-edit'));
+      return;
+    }
     var b = ev.target.closest ? ev.target.closest('[data-del]') : null;
     if (!b) return;
     var id = b.getAttribute('data-del');
+    var before = entries.slice();
     entries = entries.filter(function (e) { return e.id !== id; });
+    if (editingId === id) stopEdit();
     demoMode = false;
     render();
-    toast('Entry deleted');
+    toast('Entry deleted', 'Undo', function () {
+      entries = before;
+      render();
+      toast('Entry restored');
+    });
   });
 
   /* ---------- tabs ---------- */
@@ -1138,8 +1298,33 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     panelCollect.hidden = !isCollect;
     panelTransfer.hidden = isCollect;
   }
-  tabCollect.addEventListener('click', function () { showTab('collect'); });
-  tabTransfer.addEventListener('click', function () { showTab('transfer'); });
+  tabCollect.addEventListener('click', function () {
+    if (editingId) stopEdit();
+    showTab('collect');
+  });
+  tabTransfer.addEventListener('click', function () {
+    if (editingId) stopEdit();
+    showTab('transfer');
+  });
+
+  cCancel.addEventListener('click', function () {
+    stopEdit();
+    cWeight.value = '';
+    cNote.value = '';
+    hideErr(cErr);
+  });
+  tCancel.addEventListener('click', function () {
+    stopEdit();
+    tWeight.value = '';
+    tNote.value = '';
+    hideErr(tErr);
+  });
+
+  periodSel.addEventListener('change', function () {
+    period = Object.prototype.hasOwnProperty.call(PERIODS, periodSel.value) ? periodSel.value : 'all';
+    render();
+    if (!exportPanel.hidden) openExport(true);
+  });
 
   /* ---------- menu ---------- */
   function closeMenu() {
@@ -1183,26 +1368,36 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
       toast('The sheet is already empty');
       return;
     }
-    if (!window.confirm('Delete every entry in this sheet? This cannot be undone.')) return;
+    if (!window.confirm('Delete every entry in this sheet?')) return;
+    var before = entries.slice();
     entries = [];
+    if (editingId) stopEdit();
     demoMode = false;
     render();
-    toast('Sheet cleared');
+    toast('Sheet cleared', 'Undo', function () {
+      entries = before;
+      render();
+      toast('Sheet restored');
+    });
   });
 
   /* ---------- export ---------- */
   var lastCSV = '';
 
-  function openExport() {
-    var built = buildCSV();
+  function openExport(skipScroll) {
+    var built = buildCSV(xMaterial.value);
     lastCSV = built.csv;
     csvOut.value = built.csv;
     exportPanel.hidden = false;
     importPanel.hidden = true;
     checkOut.hidden = true;
     checkOut.innerHTML = '';
-    if (window.innerWidth < 900) exportPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!skipScroll && window.innerWidth < 900) exportPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  xMaterial.addEventListener('change', function () {
+    if (!exportPanel.hidden) openExport(true);
+  });
 
   exportBtn.addEventListener('click', function () {
     if (exportPanel.hidden) {
@@ -1213,7 +1408,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   });
 
   copyBtn.addEventListener('click', function () {
-    var text = lastCSV || buildCSV().csv;
+    var text = lastCSV || buildCSV(xMaterial.value).csv;
     function fallback() {
       try {
         csvOut.focus();
@@ -1233,20 +1428,25 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     }
   });
 
+  function csvName() {
+    return xMaterial.value ? 'waste-sheet-' + xMaterial.value.toLowerCase() + '.csv' : 'waste-sheet.csv';
+  }
+
   function downloadCSV(text) {
+    var name = csvName();
     try {
       var blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
       if (window.URL && window.URL.createObjectURL) {
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'waste-sheet.csv';
+        a.download = name;
         a.rel = 'noopener';
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-        toast('Saving waste-sheet.csv');
+        toast('Saving ' + name);
         return;
       }
     } catch (e) { /* fall through */ }
@@ -1254,7 +1454,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   }
 
   saveBtn.addEventListener('click', function () {
-    downloadCSV(lastCSV || buildCSV().csv);
+    downloadCSV(lastCSV || buildCSV(xMaterial.value).csv);
   });
 
   var canShareFiles = false;
@@ -1266,9 +1466,9 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   if (canShareFiles) shareBtn.hidden = false;
 
   shareBtn.addEventListener('click', function () {
-    var text = lastCSV || buildCSV().csv;
+    var text = lastCSV || buildCSV(xMaterial.value).csv;
     try {
-      var file = new File([text], 'waste-sheet.csv', { type: 'text/csv' });
+      var file = new File([text], csvName(), { type: 'text/csv' });
       navigator.share({ files: [file], title: 'Waste sheet' }).catch(function () {});
     } catch (e) {
       downloadCSV(text);
@@ -1278,11 +1478,14 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   /* ---------- self-check ---------- */
   function runSelfCheck() {
     checkOut.hidden = false;
-    if (!entries.length) {
-      checkOut.innerHTML = '<div class="check-head bad">The sheet is empty — there is nothing to export or check.</div>';
+    if (!periodEntries().length) {
+      checkOut.innerHTML = '<div class="check-head bad">' +
+        (entries.length ? 'No entries in this period — there is nothing to export or check.' : 'The sheet is empty — there is nothing to export or check.') +
+        '</div>';
       return;
     }
-    var built = buildCSV();
+    var only = xMaterial.value;
+    var built = buildCSV(only);
     var parsed = parseSheet(built.csv);
     if (parsed.error) {
       checkOut.innerHTML = '<div class="check-head bad">The export did not re-read: ' + esc(parsed.error) + '</div>';
@@ -1304,6 +1507,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     var allOk = true;
     var rowsHtml = '';
     MATERIALS.forEach(function (m) {
+      if (only && m.code !== only) return;
       var s = screen[m.code], x = exp[m.code];
       var sNet = s.collected - s.transferred;
       var xNet = x.collected - x.transferred;
@@ -1505,6 +1709,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     }).join('');
     cMaterial.innerHTML = matOpts;
     tMaterial.innerHTML = matOpts;
+    xMaterial.innerHTML = '<option value="">All materials</option>' + matOpts;
     cCountry.innerHTML = ctyOpts;
     tFrom.innerHTML = ctyOpts;
     tTo.innerHTML = ctyOpts;
@@ -1513,6 +1718,9 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   function boot() {
     if (!storageOk) storageNote.hidden = false;
     fillSelects();
+
+    periodSel.value = Object.prototype.hasOwnProperty.call(PERIODS, period) ? period : 'all';
+    period = periodSel.value;
 
     cMaterial.value = 'PL';
     cCountry.value = 'EN';

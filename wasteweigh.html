@@ -73,6 +73,9 @@ h1{margin:0;font-size:25px;line-height:1.15;letter-spacing:-.025em;font-weight:7
 .menu button{text-align:left;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14.5px;font-weight:500;padding:11px 12px;border-radius:9px;cursor:pointer}
 .menu button:active{background:var(--field)}
 .menu button.danger{color:var(--danger)}
+.menu button:disabled{opacity:.4}
+.menu .selectwrap{margin:2px 6px 4px}
+.refused.dups{color:var(--amber)}
 .menu .mlabel{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:6px 12px 2px}
 
 .notice{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber);font-size:12.5px;font-weight:500}
@@ -274,12 +277,17 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   <header class="top">
     <div>
       <h1>WasteWeigh</h1>
-      <p class="sub">Internal waste sheet · v2</p>
+      <p class="sub" id="subNote">Internal waste sheet · v3</p>
     </div>
     <button type="button" id="menuBtn" class="icon-btn" aria-expanded="false" aria-controls="menu" aria-label="Sheet options">•••</button>
   </header>
 
   <div id="menu" class="menu" hidden>
+    <span class="mlabel">Sheets</span>
+    <div class="selectwrap"><select id="sheetSel" aria-label="Current sheet"></select></div>
+    <button type="button" id="sheetNew">New sheet</button>
+    <button type="button" id="sheetRename">Rename sheet</button>
+    <button type="button" id="sheetDel" class="danger">Delete sheet</button>
     <span class="mlabel">Sheet</span>
     <button type="button" id="demoBtn">Load demo data</button>
     <button type="button" id="clearBtn" class="danger">Clear all</button>
@@ -447,6 +455,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
         </label>
         <button type="button" class="secondary" id="importCheckBtn">Check rows</button>
         <button type="button" class="secondary" id="importAddBtn" disabled>Add rows</button>
+        <button type="button" class="secondary" id="importReplaceBtn" disabled style="color:var(--danger)">Replace sheet</button>
       </div>
       <div id="importOut" class="check" hidden aria-live="polite"></div>
     </div>
@@ -455,7 +464,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   <!-- about & roadmap -->
   <section class="card" id="roadmapCard" hidden aria-labelledby="roadmapHead">
     <h2 id="roadmapHead">About this sheet</h2>
-    <p class="hint">v2 · one file · saved on this device only · no server, no accounts.</p>
+    <p class="hint">v3 · one file · saved on this device only · no server, no accounts.</p>
     <p class="about">Record each collection and transfer, watch the net by material and by UK country, check the export, then hand the CSV to whoever files the EPR return.</p>
     <div class="rgroup">
       <h3>In this version</h3>
@@ -464,19 +473,13 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
         <li>Edit an entry in place, with a date and time on each row</li>
         <li>Undo after a delete or a clear-all</li>
         <li>Export the whole sheet or a single material</li>
+        <li>Named sheets or depots, each with its own CSV</li>
+        <li>Import append or replace, with a dry-run diff</li>
+        <li>Duplicate detection on import (same day, country and material)</li>
       </ul>
     </div>
 
     <p class="hint" style="margin:14px 0 0">Everything below is still the plan.</p>
-
-    <div class="rgroup">
-      <h3>Next up</h3>
-      <ul>
-        <li>Named sheets or depots, each with its own CSV</li>
-        <li>Import replace or append, with a dry-run diff</li>
-        <li>Duplicate detection on import (same day, country and material)</li>
-      </ul>
-    </div>
 
     <div class="rgroup">
       <h3>Later</h3>
@@ -676,18 +679,34 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     storageOk = false;
   }
 
-  function loadSheet() {
+  function readSheet(s) {
+    s = s || {};
+    return {
+      entries: Array.isArray(s.entries) ? s.entries.map(cleanEntry).filter(Boolean) : [],
+      demo: s.demo === true,
+      period: typeof s.period === 'string' ? s.period : 'all'
+    };
+  }
+
+  function loadStore() {
     if (!storageOk) return null;
     try {
       var raw = localStorage.getItem(STORE_KEY);
       if (!raw) return null;
       var data = JSON.parse(raw);
-      if (!data || !Array.isArray(data.entries)) return null;
-      return {
-        entries: data.entries.map(cleanEntry).filter(Boolean),
-        demo: data.demo === true,
-        period: typeof data.period === 'string' ? data.period : 'all'
-      };
+      if (!data) return null;
+      if (data.v === 3 && data.sheets && typeof data.sheets === 'object') {
+        var names = Object.keys(data.sheets);
+        if (!names.length) return null;
+        var sheets = {};
+        names.forEach(function (n) { sheets[n] = readSheet(data.sheets[n]); });
+        var current = (typeof data.current === 'string' && sheets[data.current]) ? data.current : names[0];
+        return { sheets: sheets, current: current };
+      }
+      if (Array.isArray(data.entries)) {
+        return { sheets: { Main: readSheet(data) }, current: 'Main' };
+      }
+      return null;
     } catch (e) {
       return null;
     }
@@ -695,7 +714,11 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   function saveEntries() {
     if (!storageOk) return;
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, entries: entries, demo: demoMode, period: period }));
+      var cur = sheets[currentSheet];
+      cur.entries = entries;
+      cur.demo = demoMode;
+      cur.period = period;
+      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 3, sheets: sheets, current: currentSheet }));
     } catch (e) { /* quota or private mode — keep going in memory */ }
   }
 
@@ -736,11 +759,19 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   }
 
   /* ---------- state ---------- */
-  var sheet = loadSheet();
-  var entries = sheet ? sheet.entries : demoEntries();
-  var demoMode = sheet ? sheet.demo : true;
-  var period = sheet && sheet.period ? sheet.period : 'all';
-  if (!sheet) saveEntries();
+  var store = loadStore();
+  var sheets, currentSheet;
+  if (store) {
+    sheets = store.sheets;
+    currentSheet = store.current;
+  } else {
+    sheets = { Main: { entries: demoEntries(), demo: true, period: 'all' } };
+    currentSheet = 'Main';
+  }
+  var entries = sheets[currentSheet].entries;
+  var demoMode = sheets[currentSheet].demo;
+  var period = sheets[currentSheet].period;
+  if (!store) saveEntries();
 
   /* ---------- period ---------- */
   var PERIODS = {
@@ -967,6 +998,8 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   var toastEl = el('toast'), toastMsg = el('toastMsg'), toastAct = el('toastAct');
   var periodSel = el('periodSel'), xMaterial = el('xMaterial'), barLab = el('barLab');
   var cSubmit = el('cSubmit'), cCancel = el('cCancel'), tSubmit = el('tSubmit'), tCancel = el('tCancel');
+  var sheetSel = el('sheetSel'), sheetNew = el('sheetNew'), sheetRename = el('sheetRename'), sheetDel = el('sheetDel'), subNote = el('subNote');
+  var importReplaceBtn = el('importReplaceBtn');
   var roadmapBtn = el('roadmapBtn'), roadmapCard = el('roadmapCard'), roadmapClose = el('roadmapClose');
 
   /* ---------- toast ---------- */
@@ -1088,7 +1121,18 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     }
   }
 
+  function sheetNames() { return Object.keys(sheets); }
+
+  function fillSheetSel() {
+    sheetSel.innerHTML = sheetNames().map(function (n) {
+      return '<option value="' + esc(n) + '"' + (n === currentSheet ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+    sheetDel.disabled = sheetNames().length < 2;
+    subNote.textContent = 'Internal waste sheet · v3 · ' + currentSheet;
+  }
+
   function render() {
+    fillSheetSel();
     demoNote.hidden = !demoMode;
     renderMaterials();
     renderCountries();
@@ -1326,6 +1370,81 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     if (!exportPanel.hidden) openExport(true);
   });
 
+  /* ---------- sheets ---------- */
+  function loadCurrent() {
+    entries = sheets[currentSheet].entries;
+    demoMode = sheets[currentSheet].demo;
+    period = sheets[currentSheet].period;
+    periodSel.value = Object.prototype.hasOwnProperty.call(PERIODS, period) ? period : 'all';
+    period = periodSel.value;
+    stopEdit();
+  }
+
+  function switchSheet(name) {
+    if (!sheets[name] || name === currentSheet) return;
+    saveEntries();
+    currentSheet = name;
+    loadCurrent();
+    if (!exportPanel.hidden) openExport(true);
+    render();
+  }
+
+  function validSheetName(name) {
+    name = String(name == null ? '' : name).trim().replace(/\s+/g, ' ');
+    if (!name) return null;
+    if (name.length > 40) name = name.slice(0, 40);
+    var clash = sheetNames().some(function (n) { return n.toLowerCase() === name.toLowerCase(); });
+    return clash ? null : name;
+  }
+
+  sheetSel.addEventListener('change', function () {
+    closeMenu();
+    switchSheet(sheetSel.value);
+  });
+
+  sheetNew.addEventListener('click', function () {
+    closeMenu();
+    var raw = window.prompt('Name for the new sheet:', 'Depot ' + (sheetNames().length + 1));
+    if (raw === null) return;
+    var name = validSheetName(raw);
+    if (!name) {
+      toast('No sheet created — name blank or already used');
+      return;
+    }
+    sheets[name] = { entries: [], demo: false, period: 'all' };
+    switchSheet(name);
+    toast('Sheet "' + name + '" ready');
+  });
+
+  sheetRename.addEventListener('click', function () {
+    closeMenu();
+    var raw = window.prompt('Rename "' + currentSheet + '" to:', currentSheet);
+    if (raw === null) return;
+    var name = validSheetName(raw);
+    if (!name || name === currentSheet) return;
+    sheets[name] = sheets[currentSheet];
+    delete sheets[currentSheet];
+    currentSheet = name;
+    render();
+    if (!exportPanel.hidden) openExport(true);
+    toast('Renamed to "' + name + '"');
+  });
+
+  sheetDel.addEventListener('click', function () {
+    closeMenu();
+    if (sheetNames().length < 2) {
+      toast('Keep at least one sheet');
+      return;
+    }
+    if (!window.confirm('Delete sheet "' + currentSheet + '" and all its entries? This cannot be undone.')) return;
+    delete sheets[currentSheet];
+    currentSheet = sheetNames()[0];
+    loadCurrent();
+    if (!exportPanel.hidden) openExport(true);
+    render();
+    toast('Sheet deleted');
+  });
+
   /* ---------- menu ---------- */
   function closeMenu() {
     menu.hidden = true;
@@ -1429,7 +1548,8 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   });
 
   function csvName() {
-    return xMaterial.value ? 'waste-sheet-' + xMaterial.value.toLowerCase() + '.csv' : 'waste-sheet.csv';
+    var slug = currentSheet.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sheet';
+    return 'waste-sheet-' + slug + (xMaterial.value ? '-' + xMaterial.value.toLowerCase() : '') + '.csv';
   }
 
   function downloadCSV(text) {
@@ -1568,7 +1688,24 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
   var lastParse = null;
   var pendingRows = null;
 
-  function renderImportOut(added) {
+  function sameDay(a, b) {
+    var da = new Date(a), db = new Date(b);
+    return da.getFullYear() === db.getFullYear() && da.getMonth() === db.getMonth() && da.getDate() === db.getDate();
+  }
+
+  function isDuplicate(entry) {
+    var to = entry.to || '';
+    return entries.some(function (e) {
+      return e.wasteType === entry.wasteType && e.from === entry.from && (e.to || '') === to &&
+        e.material === entry.material && e.weight === entry.weight && sameDay(e.at, Date.now());
+    });
+  }
+
+  function entriesWeight() {
+    return entries.reduce(function (a, e) { return a + e.weight; }, 0);
+  }
+
+  function renderImportOut(added, replaced) {
     importOut.hidden = false;
     if (!lastParse) return;
     if (lastParse.error) {
@@ -1579,11 +1716,14 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     var cols = rows.filter(function (r) { return r.entry.kind === 'collection'; }).length;
     var trs = rows.length - cols;
     var total = rows.reduce(function (a, r) { return a + r.entry.weight; }, 0);
+    var dups = rows.filter(function (r) { return r.dup; });
 
     var head;
     var cls;
     if (added) {
-      head = 'Added ' + added + ' row' + (added === 1 ? '' : 's') + ' to the sheet.';
+      head = replaced
+        ? 'Sheet replaced — ' + added + ' row' + (added === 1 ? '' : 's') + ' now on it.'
+        : 'Added ' + added + ' row' + (added === 1 ? '' : 's') + ' to the sheet' + (dups.length ? ' · ' + dups.length + ' duplicate' + (dups.length === 1 ? '' : 's') + ' skipped' : '') + '.';
       cls = 'ok';
     } else if (rows.length) {
       head = rows.length + ' ready — ' + cols + ' collection' + (cols === 1 ? '' : 's') + ', ' + trs + ' transfer' + (trs === 1 ? '' : 's') +
@@ -1596,7 +1736,17 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
 
     var html = '<div class="check-head ' + cls + '">' + head + '</div>';
     if (rows.length) {
-      html += '<p class="hint" style="margin:0">' + fmt(total) + ' kg in total.</p>';
+      html += '<p class="hint" style="margin:0">' + fmt(total) + ' kg in total. Replace would change "' + esc(currentSheet) + '" from ' +
+        entries.length + ' entr' + (entries.length === 1 ? 'y' : 'ies') + ' (' + fmt(entriesWeight()) + ' kg recorded) to ' +
+        rows.length + ' row' + (rows.length === 1 ? '' : 's') + ' (' + fmt(total) + ' kg).</p>';
+    }
+    if (dups.length && !added) {
+      html += '<p class="hint" style="margin:10px 0 0">' + dups.length + ' row' + (dups.length === 1 ? '' : 's') +
+        ' match what is already on the sheet today — skipped if you add:</p>' +
+        '<ul class="refused dups">' + dups.slice(0, 10).map(function (r) {
+          return '<li>Line ' + r.line + ': ' + fmt(r.entry.weight) + ' kg ' + r.entry.material + ' ' + esc(r.entry.from) +
+            (r.entry.to ? ' → ' + esc(r.entry.to) : '') + ' is already recorded today.</li>';
+        }).join('') + (dups.length > 10 ? '<li>…and ' + (dups.length - 10) + ' more.</li>' : '') + '</ul>';
     }
     if (refused.length) {
       html += '<ul class="refused">' + refused.slice(0, 20).map(function (r) {
@@ -1608,9 +1758,14 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
 
   function runImportCheck() {
     lastParse = parseSheet(csvIn.value);
+    if (!lastParse.error) {
+      lastParse.rows.forEach(function (r) { r.dup = isDuplicate(r.entry); });
+    }
     pendingRows = (lastParse.error || !lastParse.rows.length) ? null : lastParse.rows;
-    importAddBtn.disabled = !pendingRows;
-    importAddBtn.textContent = pendingRows ? 'Add ' + pendingRows.length + ' row' + (pendingRows.length === 1 ? '' : 's') : 'Add rows';
+    var fresh = pendingRows ? pendingRows.filter(function (r) { return !r.dup; }).length : 0;
+    importAddBtn.disabled = !pendingRows || fresh === 0;
+    importAddBtn.textContent = pendingRows ? 'Add ' + fresh + ' row' + (fresh === 1 ? '' : 's') : 'Add rows';
+    importReplaceBtn.disabled = !pendingRows;
     renderImportOut(0);
   }
 
@@ -1631,6 +1786,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     pendingRows = null;
     importAddBtn.disabled = true;
     importAddBtn.textContent = 'Add rows';
+    importReplaceBtn.disabled = true;
     importOut.hidden = true;
     importOut.innerHTML = '';
   });
@@ -1662,6 +1818,7 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     var at = Date.now();
     var added = 0;
     pendingRows.forEach(function (r, i) {
+      if (r.dup) return;
       var entry = cleanEntry({
         id: newId(),
         kind: r.entry.kind,
@@ -1681,11 +1838,45 @@ code.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5
     pendingRows = null;
     importAddBtn.disabled = true;
     importAddBtn.textContent = 'Add rows';
+    importReplaceBtn.disabled = true;
     csvIn.value = '';
     if (added) demoMode = false;
     render();
     renderImportOut(added);
     toast('Added ' + added + ' row' + (added === 1 ? '' : 's'));
+  });
+
+  importReplaceBtn.addEventListener('click', function () {
+    if (!pendingRows || !pendingRows.length) return;
+    if (!window.confirm('Replace every entry in "' + currentSheet + '" with the checked rows?')) return;
+    var at = Date.now();
+    var next = [];
+    pendingRows.forEach(function (r, i) {
+      var entry = cleanEntry({
+        id: newId(),
+        kind: r.entry.kind,
+        material: r.entry.material,
+        weight: r.entry.weight,
+        wasteType: r.entry.wasteType,
+        from: r.entry.from,
+        to: r.entry.to,
+        note: '',
+        at: at - i
+      });
+      if (entry) next.push(entry);
+    });
+    entries = next;
+    sheets[currentSheet].entries = next;
+    demoMode = false;
+    pendingRows = null;
+    importAddBtn.disabled = true;
+    importAddBtn.textContent = 'Add rows';
+    importReplaceBtn.disabled = true;
+    csvIn.value = '';
+    stopEdit();
+    render();
+    renderImportOut(next.length, true);
+    toast('Sheet replaced with ' + next.length + ' row' + (next.length === 1 ? '' : 's'));
   });
 
   /* ---------- about & roadmap ---------- */
